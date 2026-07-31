@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "plugins": [
+    {
+      "specifier": "@qq-bot/plugin-help"
+    },
+    {
+      "specifier": "@qq-bot/plugin-ping"
+    },
+    {
+      "specifier": "../MC-stat/qqbot-plugin/dist/index.js",
+      "config": {
+        "listenHost": "127.0.0.1",
+        "listenPort": 9443,
+        "tlsCertPath": "/absolute/path/to/fullchain.pem",
+        "tlsKeyPath": "/absolute/path/to/privkey.pem",
+        "servers": {
+          "atm10-main": {
+            "groupId": "QQ_GROUP_STABLE_ID",
+            "conversationId": "QQ_GROUP_OPENID",
+            "minecraftToQqFormat": "服务器消息 - %s：%s"
+          }
+        }
+      },
+      "secrets": {
+        "servers.atm10-main.hmacSecret": "UNIMX_SERVERLINK_HMAC_SECRET"
+      }
+    }
+  ]
+}

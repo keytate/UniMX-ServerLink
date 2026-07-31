@@ -1,0 +1,19 @@
+.gradle/
+build/
+run/
+out/
+.idea/
+*.iml
+*.log
+.DS_Store
+
+# Never commit deployment credentials or private trust material.
+*.p12
+*.pfx
+*.jks
+*.key
+secrets/
+
+# QQ Bot plugin build/install outputs.
+qqbot-plugin/node_modules/
+qqbot-plugin/dist/

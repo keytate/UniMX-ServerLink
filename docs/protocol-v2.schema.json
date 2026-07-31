@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:unimx:serverlink:protocol:v2",
+  "title": "unimx ServerLink v2 envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocolVersion",
+    "messageId",
+    "type",
+    "serverId",
+    "timestamp",
+    "expiresAt",
+    "payload",
+    "signature"
+  ],
+  "properties": {
+    "protocolVersion": { "const": 2 },
+    "messageId": { "type": "string", "format": "uuid" },
+    "type": {
+      "enum": [
+        "session.hello",
+        "session.ready",
+        "ping",
+        "pong",
+        "chat.qq_to_minecraft",
+        "chat.minecraft_to_qq",
+        "ack",
+        "error"
+      ]
+    },
+    "serverId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "timestamp": { "type": "integer", "minimum": 1 },
+    "expiresAt": { "type": "integer", "minimum": 1 },
+    "payload": { "type": "object" },
+    "signature": { "type": "string", "minLength": 44, "maxLength": 44 }
+  }
+}

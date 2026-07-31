@@ -1,0 +1,6 @@
+{
+  "description": "Public test vector only; never use this key in production.",
+  "secretHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "signingInputUtf8": "{\"expiresAt\":1785391260,\"messageId\":\"018f0000-0000-7000-8000-000000000002\",\"payload\":{\"groupId\":\"123456\",\"senderId\":\"42\",\"senderName\":\"测试者\",\"text\":\"你好 👋\"},\"protocolVersion\":2,\"serverId\":\"atm10-main\",\"timestamp\":1785391200,\"type\":\"chat.qq_to_minecraft\"}",
+  "signatureBase64": "uhFAAR6BP6qW/wkgF66Fc3FOpfVqknq71ySxWknEazU="
+}
