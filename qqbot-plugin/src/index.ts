@@ -221,7 +221,7 @@ export function createServerLinkPlugin() {
             label: "发送服内消息",
             command: "mcmsg",
             args: "大家好",
-            description: "向绑定的 Minecraft 服务器发送消息",
+            description: "向绑定服发送 Minecraft 消息",
             featured: true,
             scopes: ["group"],
             surfaces: ["message", "panel"]
