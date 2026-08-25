@@ -60,19 +60,22 @@ describe("server statistics formatting", () => {
     const output = formatServerStats(server(players));
 
     for (const label of [
-      "游玩时间",
-      "死亡",
-      "生物击杀",
-      "玩家击杀",
-      "挖掘方块",
-      "方块物品使用",
-      "移动距离"
+      "⏱ 游玩时长",
+      "💀 阵亡次数",
+      "⚔ 生物猎手",
+      "🗡 玩家击杀",
+      "⛏ 挖掘达人",
+      "🧱 方块使用",
+      "🧭 探索距离"
     ]) {
-      const section = output.split(`【${label} TOP 5】`)[1]!.split("\n\n")[0]!;
-      expect(section).toContain("1. First");
-      expect(section).toContain("5. Fifth");
+      const section = output.split(label)[1]!.split("\n\n")[0]!;
+      expect(section).toContain("🥇 First");
+      expect(section).toContain("⑤ Fifth");
       expect(section).not.toContain("Sixth");
     }
+    expect(output).toContain("🏆 atm10-main 服务器排行榜");
+    expect(output).toContain("👥 在线 2 人｜📚 收录 6 人");
+    expect(output).toContain("🎮 在线：Sixth、Fourth");
   });
 
   it("sorts signed-long values without losing precision and stabilizes ties", () => {
@@ -95,10 +98,23 @@ describe("server statistics formatting", () => {
     ];
 
     const output = formatServerStats(server(players));
-    const deaths = output.split("【死亡 TOP 5】")[1]!.split("\n\n")[0]!;
+    const deaths = output.split("💀 阵亡次数")[1]!.split("\n\n")[0]!;
 
     expect(deaths).toMatch(
-      /^\n1\. Alex：9007199254740994\n2\. alex：9007199254740994\n3\. Zed：9007199254740993$/u
+      /^\n🥇 Alex · 9,007,199,254,740,994\n🥈 alex · 9,007,199,254,740,994\n🥉 Zed · 9,007,199,254,740,993$/u
     );
+  });
+
+  it("truncates long player names without splitting Unicode code points", () => {
+    const output = formatServerStats(server([
+      player(
+        "VeryLongPlayerName👍End",
+        1n,
+        "00000000-0000-0000-0000-000000000001"
+      )
+    ]));
+
+    expect(output).toContain("🥇 VeryLongPlayerN… · 1");
+    expect(output).not.toContain("VeryLongPlayerName");
   });
 });

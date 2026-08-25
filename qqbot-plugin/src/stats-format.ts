@@ -5,6 +5,8 @@ import type {
 } from "./stats-receiver.js";
 
 const LEADERBOARD_SIZE = 5;
+const MAX_DISPLAY_NAME_CODE_POINTS = 16;
+const RANK_ICONS = ["🥇", "🥈", "🥉", "④", "⑤"] as const;
 
 interface LeaderboardDefinition {
   field: PlayerStatName;
@@ -19,41 +21,66 @@ function decimalUnit(value: string, divisor: bigint, suffix: string): string {
   return `${String(whole)}.${String(decimal)}${suffix}`;
 }
 
+function formatInteger(value: string): string {
+  return BigInt(value).toLocaleString("en-US");
+}
+
+function displayName(name: string): string {
+  const codePoints = [...name];
+  if (codePoints.length <= MAX_DISPLAY_NAME_CODE_POINTS) return name;
+  return `${codePoints.slice(0, MAX_DISPLAY_NAME_CODE_POINTS - 1).join("")}…`;
+}
+
+function formatChinaTime(timestamp: number): string {
+  const parts = new Intl.DateTimeFormat("zh-CN", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date(timestamp * 1000));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((candidate) => candidate.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")}`;
+}
+
 const LEADERBOARDS: readonly LeaderboardDefinition[] = [
   {
     field: "playTimeTicks",
-    label: "游玩时间",
-    format: (value) => decimalUnit(value, 72_000n, " 小时")
+    label: "⏱ 游玩时长",
+    format: (value) => decimalUnit(value, 72_000n, "h")
   },
   {
     field: "deaths",
-    label: "死亡",
-    format: (value) => value
+    label: "💀 阵亡次数",
+    format: formatInteger
   },
   {
     field: "mobKills",
-    label: "生物击杀",
-    format: (value) => value
+    label: "⚔ 生物猎手",
+    format: formatInteger
   },
   {
     field: "playerKills",
-    label: "玩家击杀",
-    format: (value) => value
+    label: "🗡 玩家击杀",
+    format: formatInteger
   },
   {
     field: "blocksMined",
-    label: "挖掘方块",
-    format: (value) => value
+    label: "⛏ 挖掘达人",
+    format: formatInteger
   },
   {
     field: "blockItemUses",
-    label: "方块物品使用",
-    format: (value) => value
+    label: "🧱 方块使用",
+    format: formatInteger
   },
   {
     field: "distanceCentimeters",
-    label: "移动距离",
-    format: (value) => decimalUnit(value, 100_000n, " km")
+    label: "🧭 探索距离",
+    format: (value) => decimalUnit(value, 100_000n, "km")
   }
 ];
 
@@ -84,11 +111,11 @@ function formatLeaderboard(
     .slice(0, LEADERBOARD_SIZE)
     .map(
       (player, index) =>
-        `${index + 1}. ${player.name}：${definition.format(
+        `${RANK_ICONS[index]} ${displayName(player.name)} · ${definition.format(
           player.stats[definition.field]
         )}`
     );
-  return [`【${definition.label} TOP 5】`, ...ranking].join("\n");
+  return [definition.label, ...ranking].join("\n");
 }
 
 export function formatPlayerStats(player: StoredPlayer): string {
@@ -113,19 +140,16 @@ export function formatServerStats(stats: StoredServerStats): string {
   const online = stats.latestOnlineUuids
     .map((uuid) => stats.players[uuid]?.name)
     .filter((name): name is string => name !== undefined);
-  const shown = online.slice(0, 20);
+  const shown = online.slice(0, 8).map(displayName);
   const extra = online.length - shown.length;
   const players = Object.values(stats.players);
   const summary = [
-    `${stats.serverId} 统计快照`,
-    `最近快照在线：${online.length}`,
-    `已保留玩家：${players.length}`,
-    `快照时间：${new Date(
-      stats.latestSnapshotTimestamp * 1000
-    ).toISOString()}`,
-    online.length > 0
-      ? `在线玩家：${shown.join("、")}${extra > 0 ? ` 等 ${online.length} 人` : ""}`
-      : "在线玩家：无"
+    `🏆 ${stats.serverId} 服务器排行榜`,
+    `👥 在线 ${online.length} 人｜📚 收录 ${players.length} 人`,
+    `🕒 更新：${formatChinaTime(stats.latestSnapshotTimestamp)}`,
+    ...(online.length > 0
+      ? [`🎮 在线：${shown.join("、")}${extra > 0 ? ` 等 ${online.length} 人` : ""}`]
+      : [])
   ].join("\n");
 
   if (players.length === 0) return `${summary}\n\n暂无玩家排行数据。`;

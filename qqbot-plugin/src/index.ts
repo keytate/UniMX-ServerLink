@@ -47,7 +47,7 @@ export {
 export function createServerLinkPlugin() {
   return definePlugin({
     name: "unimx-serverlink",
-    version: "0.2.0",
+    version: "0.2.1",
     apiVersion: PLUGIN_API_VERSION,
     description: "连接 unimx ServerLink 模组与 QQ 群聊",
     help: {
@@ -223,21 +223,24 @@ export function createServerLinkPlugin() {
             args: "大家好",
             description: "向绑定的 Minecraft 服务器发送消息",
             featured: true,
-            scopes: ["group"]
+            scopes: ["group"],
+            surfaces: ["message", "panel"]
           },
           {
             id: "mcbridge",
             label: "互通状态",
             command: "mcbridge",
             description: "查看服务器连接状态",
-            scopes: ["group"]
+            scopes: ["group"],
+            surfaces: ["message", "panel"]
           },
           {
             id: "mcstats",
             label: "服务器统计",
             command: "mcstats",
             description: "查看服务器排行榜或玩家统计",
-            scopes: ["group"]
+            scopes: ["group"],
+            surfaces: ["message", "panel"]
           }
         ]
       });
