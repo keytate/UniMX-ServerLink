@@ -27,7 +27,8 @@ jobs:
           cat > harness.mts <<TS
           import { ServerLinkGateway } from "$GITHUB_WORKSPACE/qqbot-plugin/src/gateway.ts";
           const log = (level: string) => (o: unknown, m?: string) => console.log(level, m ?? "", JSON.stringify(o));
-          const logger = { info: log("info"), warn: log("warn"), error: log("error"), debug: log("debug") };
+          const logger: any = { info: log("info"), warn: log("warn"), error: log("error"), debug: log("debug") };
+          logger.child = () => logger;
           const store = { get: async () => undefined, set: async () => {}, delete: async () => {} };
           const messages = { send: async () => {} };
           const config = {
@@ -63,6 +64,9 @@ jobs:
           grep -E "(group|Temp Key): X25519MLKEM768" pq.txt && echo "PQ: X25519MLKEM768 negotiated"
           grep -q "CONNECTION ESTABLISHED" classic-x25519.txt && echo "classic X25519: connected"
           grep -q "CONNECTION ESTABLISHED" classic-p256.txt && echo "classic P-256: connected"
+      - name: Gateway log
+        if: always()
+        run: cat "$RUNNER_TEMP/h/gateway.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
