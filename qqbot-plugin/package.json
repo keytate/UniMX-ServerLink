@@ -2,6 +2,9 @@
   "name": "@unimx/qq-bot-plugin-serverlink",
   "version": "0.2.1",
   "license": "MIT",
+  "engines": {
+    "node": ">=24.5.0"
+  },
   "type": "module",
   "exports": {
     ".": {
