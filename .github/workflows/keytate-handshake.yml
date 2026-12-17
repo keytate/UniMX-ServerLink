@@ -1,0 +1,70 @@
+# Keytate measurement in a fork only: proves the patched gateway's TLS handshake.
+# Not a proposal to upstream.
+name: keytate-handshake
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  handshake:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Runtime
+        run: node -p '"node " + process.version + ", openssl " + process.versions.openssl'
+      - name: Start the patched ServerLink gateway (qqbot-plugin/src/gateway.ts)
+        run: |
+          mkdir -p "$RUNNER_TEMP/h" && cd "$RUNNER_TEMP/h"
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 2 \
+            -subj /CN=localhost -keyout key.pem -out cert.pem 2>/dev/null
+          cat > harness.mts <<TS
+          import { ServerLinkGateway } from "$GITHUB_WORKSPACE/qqbot-plugin/src/gateway.ts";
+          const log = (level: string) => (o: unknown, m?: string) => console.log(level, m ?? "", JSON.stringify(o));
+          const logger = { info: log("info"), warn: log("warn"), error: log("error"), debug: log("debug") };
+          const store = { get: async () => undefined, set: async () => {}, delete: async () => {} };
+          const messages = { send: async () => {} };
+          const config = {
+            listenHost: "127.0.0.1", listenPort: 25580,
+            tlsCertPath: "$RUNNER_TEMP/h/cert.pem", tlsKeyPath: "$RUNNER_TEMP/h/key.pem",
+            maxFrameBytes: 65536, maxConnections: 8, maxQueuedFrames: 16, maxPlayersPerSnapshot: 100,
+            maxReplayEntries: 100, statsReplayRetentionSeconds: 60, idleTimeoutSeconds: 30,
+            ackTimeoutSeconds: 10, maxCodePoints: 500, maxTextBytes: 2000, servers: {}
+          };
+          const gateway = new ServerLinkGateway(config as any, messages as any, store as any, logger as any);
+          await gateway.start();
+          setInterval(() => {}, 1 << 30);
+          TS
+          nohup npx -y tsx@4 harness.mts > gateway.log 2>&1 &
+          for i in $(seq 1 60); do (echo > /dev/tcp/127.0.0.1/25580) 2>/dev/null && break; sleep 1; done
+          cat gateway.log
+      - name: Handshake from a Debian trixie (OpenSSL 3.5) client
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          docker run --rm --network host -v "$RUNNER_TEMP/out:/out" debian:trixie bash -c '
+            apt-get update -qq >/dev/null && apt-get install -y -qq openssl >/dev/null 2>&1
+            openssl version | tee /out/client-version.txt
+            echo "=== PQ-capable client: -groups X25519MLKEM768"
+            openssl s_client -connect 127.0.0.1:25580 -groups X25519MLKEM768 -brief </dev/null 2>&1 | tee /out/pq.txt
+            echo "=== classic-only client: -groups X25519"
+            openssl s_client -connect 127.0.0.1:25580 -groups X25519 -brief </dev/null 2>&1 | tee /out/classic-x25519.txt
+            echo "=== classic-only client: -groups P-256"
+            openssl s_client -connect 127.0.0.1:25580 -groups P-256 -brief </dev/null 2>&1 | tee /out/classic-p256.txt
+          '
+      - name: Verdict
+        run: |
+          cd "$RUNNER_TEMP/out"
+          grep -E "(group|Temp Key): X25519MLKEM768" pq.txt && echo "PQ: X25519MLKEM768 negotiated"
+          grep -q "CONNECTION ESTABLISHED" classic-x25519.txt && echo "classic X25519: connected"
+          grep -q "CONNECTION ESTABLISHED" classic-p256.txt && echo "classic P-256: connected"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: keytate-handshake
+          path: ${{ runner.temp }}/out
