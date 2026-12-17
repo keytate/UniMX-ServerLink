@@ -124,7 +124,7 @@ export class ServerLinkGateway {
         // Node 24/OpenSSL 3.5 may prefer post-quantum-only defaults that
         // predate Java 21 support. Keep standard forward-secret groups
         // available because Minecraft 1.21.1 runs on Java 21.
-        ecdhCurve: "X25519:P-256:P-384",
+        ecdhCurve: "X25519MLKEM768:X25519:P-256:P-384",
         requestCert: false
       },
       (socket) => this.accept(socket)
